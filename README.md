@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/tkquill.png" width="25%" alt="quill"></p>
+<p align="center"><img src="assets/tkquill.png" width="12.5%" alt="quill"></p>
 
 <h1 align="center">tkhtmlview-gfm</h1>
 
@@ -27,7 +27,7 @@ Adds rendering support for GFM features not available in upstream:
 
 
 <p align="center">
-<img src="assets/gfm_test.png" width="50%" alt="new features">
+<img src="assets/gfm_test.png" width="auto" alt="new features">
 </p>
 
 ## Installation
