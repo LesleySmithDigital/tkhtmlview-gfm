@@ -62,6 +62,11 @@ class HTML:
         TR = "tr"
         TH = "th"
         TD = "td"
+        DEL = "del"  # GFM: del
+        S = "s"  # GFM: s
+        BLOCKQUOTE = "blockquote"  # GFM: blockquote
+        INPUT = "input"  # GFM: input
+        HR = "hr"  # GFM: hr
 
     class Attrs:
         STYLE = "style"
@@ -70,6 +75,9 @@ class HTML:
         WIDTH = "width"
         HEIGHT = "height"
         TYPE = "type"
+        CHECKED = "checked" # GFM: checked
+        DISABLED = "disabled"  # GFM: disabled
+        ALIGN = "align"  # GFM: align
 
     class TypeOrderedList:
         _1 = "1"
@@ -83,6 +91,8 @@ class HTML:
         FONT_SIZE = "font-size"
         TEXT_ALIGN = "text-align"
         TEXT_DECORATION = "text-decoration"
+        FONT_WEIGHT = "font-weight"    # ← "bold" → Fnt.WEIGHT
+        FONT_STYLE = "font-style"      # ← "italic" → Fnt.SLANT
 
     class StyleTextDecoration:
         UNDERLINE = "underline"
@@ -107,6 +117,7 @@ class HTML:
         Tag.CODE,
         Tag.TD,
         Tag.TH,
+        Tag.BLOCKQUOTE  # GFM: blockquote
     )
 
     NEW_LINE_TAGS = HEADING_TAGS + (
@@ -118,6 +129,7 @@ class HTML:
         #Tag.CODE,
         Tag.TABLE,
         Tag.TR,
+        Tag.BLOCKQUOTE  # GFM: blockquote
     )
 
     STYLE_TAGS = TEXT_ALIGN_TAGS + (
@@ -131,6 +143,9 @@ class HTML:
         Tag.SPAN,
         Tag.TD,
         Tag.TH,
+        Tag.DEL,  # GFM: DEL
+        Tag.S,  # GFM: S
+        Tag.INPUT  # GFM: INPUT
     )
 
 
@@ -144,6 +159,8 @@ class WCfg:
     FOREGROUND = "foreground"
     JUSTIFY = "justify"
     TABS = "tabs"
+    LMARGIN1 = "lmargin1"    # ← ADD
+    LMARGIN2 = "lmargin2"    # ← ADD
 
 
 class Fnt:
@@ -173,6 +190,8 @@ DEFAULT_STACK = {
         WCfg.FOREGROUND: [("__DEFAULT__", "black")],
         WCfg.JUSTIFY: [("__DEFAULT__", "left")],
         WCfg.TABS: [("__DEFAULT__", ())],
+        WCfg.LMARGIN1: [("__DEFAULT__", 0)],   # ← ADD
+        WCfg.LMARGIN2: [("__DEFAULT__", 0)],
     },
     Fnt.KEY: {
         Fnt.FAMILY: [],
@@ -282,6 +301,9 @@ class HTMLTextParser(HTMLParser):
             HTML.Attrs.WIDTH: None,
             HTML.Attrs.HEIGHT: None,
             HTML.Attrs.TYPE: None,
+            HTML.Attrs.ALIGN: None,       # ← ADD
+            HTML.Attrs.CHECKED: None,     # ← ADD
+            HTML.Attrs.DISABLED: None,    # ← ADD
         }
         for k, v in attrs:
             k = k.lower()
@@ -299,6 +321,9 @@ class HTMLTextParser(HTMLParser):
                 HTML.Attrs.WIDTH,
                 HTML.Attrs.HEIGHT,
                 HTML.Attrs.TYPE,
+                HTML.Attrs.ALIGN,         # ← ADD
+                HTML.Attrs.CHECKED,       # ← ADD
+                HTML.Attrs.DISABLED,      # ← ADD
             ):
                 attrs_dict[k] = v
         return attrs_dict
@@ -473,6 +498,10 @@ class HTMLTextParser(HTMLParser):
             elif tag in (HTML.Tag.I, HTML.Tag.EM):
                 self._stack_add(tag, Fnt.SLANT, "italic")
 
+            elif tag in (HTML.Tag.DEL, HTML.Tag.S):          # GFM: strikethrough
+                # GFM: strikethrough
+                self._stack_add(tag, Fnt.OVERSTRIKE, True)
+
             elif tag == HTML.Tag.A:
                 self._stack_add(tag, Bind.LINK, attrs[HTML.Attrs.HREF])
 
@@ -527,6 +556,13 @@ class HTMLTextParser(HTMLParser):
             elif tag in (HTML.Tag.TH, HTML.Tag.TD):
                     self._w.insert(tk.INSERT, "\t")
 
+            elif tag == HTML.Tag.BLOCKQUOTE: # GFM: blockquote
+                self._stack_add(tag, WCfg.LMARGIN1, 30)   # ← was WCfg.TABS
+                self._stack_add(tag, WCfg.LMARGIN2, 30)
+                    
+                #if tag in HTML.STYLE_TAGS:
+                    #print(f"DEBUG: {tag} entered STYLE_TAGS block")   
+
         elif tag == HTML.Tag.IMG and attrs[HTML.Attrs.SRC]:
             # -------------------------------------------------------------------- [ UNSTYLED_TAGS ]
             image = None
@@ -563,6 +599,40 @@ class HTMLTextParser(HTMLParser):
                 self.images.append(ImageTk.PhotoImage(image))
                 self._w.image_create(tk.INSERT, image=self.images[-1])
 
+        elif tag == HTML.Tag.INPUT and attrs.get(HTML.Attrs.TYPE) == "checkbox":
+        # -------------------------------------------------------------- [ TASK_LISTS ]
+            if attrs.get(HTML.Attrs.CHECKED):
+                self._w.insert(tk.INSERT, "☑ ")
+            else:
+                self._w.insert(tk.INSERT, "☐ ")
+
+        #elif tag == HTML.Tag.BLOCKQUOTE: 
+        # ---------------------------------------------------------------- [ BLOCKQUOTE ]
+         #   self._stack_add(tag, WCfg.TABS, [30, tk.LEFT, 35, tk.LEFT])  # ← ADD
+
+        elif tag == HTML.Tag.HR:
+        # ---------------------------------------------------------------[ HORIZONTAL RULE ]
+            #self._insert_new_line()
+            #width = self._w.winfo_width()
+            #chars = max(8, width // 8)  # rough: ~16px per char at default font
+            #self._w.insert(tk.INSERT, "─" * chars)
+            #self._w.insert(tk.INSERT, "─" * 80)
+            #self._insert_new_line()
+             self._insert_new_line()
+             width = self._w.winfo_width()
+             if width < 2:
+                 width = 550  # fallback for unmapped widget
+             chars = max(1, width // 8)
+             self._w.insert(tk.INSERT, "─" * chars)
+             self._insert_new_line()
+
+         # ← STANDALONE IF (not elif) — runs for ANY tag, including those in STYLE_TAGS
+        if tag in HTML.TEXT_ALIGN_TAGS:
+            align = attrs.get(HTML.Attrs.ALIGN)
+            if align:
+                self._stack_add(tag, WCfg.JUSTIFY,
+                                {"center": "center", "right": "right"}.get(align, "left"))
+
         elif tag == HTML.Tag.TABLE:
                 tabs = []
                 for i in range(30): # HF was len(self.list_tags)):
@@ -592,6 +662,10 @@ class HTMLTextParser(HTMLParser):
                 self._insert_new_line(double=True)
 
         self._w_tags_add()
+        
+        #if self._w_tags:
+         #   for key, tag in self._w_tags.items():
+          #   print(f"DEBUG: tag='{key}', config={tag[WCfg.KEY]}")
 
     def handle_charref(self, data):
         # ------------------------------------------------------------------------------------------
@@ -674,6 +748,8 @@ class HTMLTextParser(HTMLParser):
             self._stack_pop(tag, Fnt.SIZE)
             self._stack_pop(tag, Fnt.UNDERLINE)
             self._stack_pop(tag, Fnt.OVERSTRIKE)
+            self._stack_pop(tag, WCfg.LMARGIN1)   # ← GFM
+            self._stack_pop(tag, WCfg.LMARGIN2)   # ← GFM
 
             if tag == HTML.Tag.B or tag == HTML.Tag.STRONG or tag in HTML.HEADING_TAGS:
                 self._stack_pop(tag, Fnt.WEIGHT)
@@ -689,6 +765,9 @@ class HTMLTextParser(HTMLParser):
                     self.list_tags = self.list_tags[:-1]
 
                 self._stack_pop(tag, WCfg.TABS)
+
+            elif tag == HTML.Tag.BLOCKQUOTE:
+                self._stack_pop(tag, WCfg.TABS) 
 
         if tag in HTML.NEW_LINE_TAGS and self.strip:
             self._insert_new_line()

@@ -1,29 +1,45 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [project]
-name = "tkhtmlview"
-version = "0.3.2"
-description = "Display HTML with Tkinter"
-authors = [{ name = "Palash Bauri", email = "palashbauri1@gmail.com" }]
-requires-python = ">=3.10,<4"
+name = "tkhtmlview-gfm"
+version = "0.1.0"
+description = "Display HTML with Tkinter + GitHub Flavored Markdown support"
 readme = "README.md"
 license = "MIT"
+requires-python = ">=3.11,<4"
+authors = [
+    { name = "Palash Bauri", email = "palashbauri1@gmail.com" },
+    { name = "Lesley Smith", email = "lesley_nicole@outlook.com" },
+]
+keywords = ["tkinter", "html", "markdown", "gfm", "gui"]
 classifiers = [
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Libraries",
+    "Topic :: Text Processing :: Markup :: HTML",
+    "Topic :: Text Processing :: Markup :: Markdown",
 ]
 dependencies = [
     "requests>=2.32.4,<3",
-    "Pillow>=11,<13",
+    "Pillow>=11,<14",
 ]
+[project.urls]
+Homepage = "https://github.com/LesleySmithDigital/tkhtmlview-gfm"
+Repository = "https://github.com/LesleySmithDigital/tkhtmlview-gfm"
+Issues = "https://github.com/LesleySmithDigital/tkhtmlview-gfm/issues"
+"Upstream Project" = "https://github.com/rdbende/tkhtmlview"
+Release = "https://github.com/LesleySmithDigital/tkhtmlview-gfm/releases/tag/v0.1.0"
 
-[tool.uv]
+[tool.setuptools.packages.find]
+include = ["tkhtmlview*"]
 
-[tool.uv.build-backend]
-module-root = ""
-
-[build-system]
-requires = ["uv_build>=0.8.22,<0.9.0"]
-build-backend = "uv_build"
+[tool.pytest.ini_options]
+testpaths = ["tests"]

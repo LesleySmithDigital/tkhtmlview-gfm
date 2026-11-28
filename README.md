@@ -1,146 +1,112 @@
-# tkhtmlview
+<p align="center"><img src="assets/tkquill.png" width="25%" alt="quill"></p>
 
-![PyPI](https://img.shields.io/pypi/v/tkhtmlview?logo=python&style=flat-square)
-[![Publish to Pypi](https://github.com/bauripalash/tkhtmlview/actions/workflows/publish-to-pypi.yml/badge.svg)](https://github.com/bauripalash/tkhtmlview/actions/workflows/publish-to-pypi.yml)
+<h1 align="center">tkhtmlview-gfm</h1>
 
-HTML widgets for tkinter
+<p align="center">Display HTML with Tkinter, + GitHub Flavored Markdown support.</p>
 
-> Fork of [tk_html_widgets](https://github.com/paolo-gurisatti/tk_html_widgets)
+<p align="center">Forked from 
+<a href="https://github.com/rdbende/tkhtmlview">tkhtmlview
+</a> by Palash Bauri.
+</p>
 
-## Overview
+[![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/LesleySmithDigital/LICENSE)
 
-This module is a collection of tkinter widgets whose text can be set in HTML format.
-A HTML widget isn't a web browser frame, it's only a simple and lightweight HTML parser that formats the tags used by the tkinter Text base class.
-The widgets behaviour is similar to the PyQt5 text widgets (see the [PyQt5 HTML markup subset](http://doc.qt.io/qt-5/richtext-html-subset.html)).
+
+## What's New
+
+Adds rendering support for GFM features not available in upstream:
+
+| Feature | HTML | Status |
+|---------|------|--------|
+| Strikethrough | `<del>` / `<s>` | ✓ |
+| Blockquote | `<blockquote>` | ✓ |
+| Horizontal rule | `<hr>` | ✓ |
+| Task lists | `<input type="checkbox">` | ✓ (visual only) |
+| Tables | `<table>` | ✓ |
+| Text alignment | `align="center"` / `text-align` | ✓ |
+
+
+<p align="center">
+<img src="assets/gfm_test.png" width="50%" alt="new features">
+</p>
 
 ## Installation
 
-`pip install tkhtmlview`
+```bash
+pip install tkhtmlview-gfm
+```
 
-## Requirements
-
-- [Python 3.10 or later](https://www.python.org/downloads/) with tcl/tk support
-- [Pillow 11 or later](https://github.com/python-pillow/Pillow)
-- requests
-
-## Example
+## Usage
 
 ```python
 import tkinter as tk
-from tkhtmlview import HTMLLabel
+from tkhtmlview import HTMLScrolledText
 
 root = tk.Tk()
-html_label = HTMLLabel(root, html='<h1 style="color: red; text-align: center"> Hello World </H1>')
-html_label.pack(fill="both", expand=True)
-html_label.fit_height()
+w = HTMLScrolledText(root)
+w.pack(fill="both", expand=True)
+root.update_idletasks()   # ← forces the widget to compute its real size
+w.set_html("""
+<p>Normal <del>struck</del> text</p>
+<blockquote><p>Quoted</p></blockquote>
+<hr>
+<ul><li>☐ Task</li><li>☑ Done</li></ul>
+<h1 align="center">Centered</h1>
+""")
+
 root.mainloop()
 ```
 
-You can also save html in a separate .html file and then use `RenderHTML` to render html for widgets.
+### Handle Live Resize
 
-- _index.html_
+Bind <Configure> to re-render (debounced so it doesn't fire 50 times per drag):
 
-    ```html
-    <!DOCTYPE html>
-    <html>
-        <body>
-            <h1>Orange is so Orange</h1>
-            <img
-            src="https://interactive-examples.mdn.mozilla.net/media/cc0-images/grapefruit-slice-332-332.jpg"
-            />
-            <p>
-            The orange is the fruit of various citrus species in the family Rutaceae;
-            it primarily refers to Citrus × sinensis, which is also called sweet
-            orange, to distinguish it from the related Citrus × aurantium, referred to
-            as bitter orange.
-            </p>
-        </body>
-    </html>
-    ```
+**Example:**
+```python
+_configure_job = None
 
-- _demo.py_
+def on_configure(event):
+    global _configure_job
+    if _configure_job is not None:
+        preview.after_cancel(_configure_job)
+    _configure_job = preview.after(200, render_preview)
 
-    ```python
-    import tkinter as tk
-    from tkhtmlview import HTMLText, RenderHTML
+preview.bind("<Configure>", on_configure) 
 
-    root = tk.Tk()
-    html_label = HTMLText(root, html=RenderHTML('index.html'))
-    html_label.pack(fill="both", expand=True)
-    html_label.fit_height()
-    root.mainloop()
-    ```
+# Now when you drag the window edge, the HR (and any other width-dependent rendering) updates ~200 ms after you stop dragging.
+```
 
-## Documentation
+TL;DR: **root.update_idletasks()** before **set_html** fixes the initial render. The <Configure> binding handles resize. The fallback in the parser is a safety net, which gives you a reasonable line.
 
-### Classes
+## Known Limitations
 
-All widget classes inherits from the tkinter.Text() base class.
+- Task list checkboxes are visual only (not interactive)
+- " hr " is rendered as a row of ─ characters (not a true line)
+- text-align: justify falls back to left (Tkinter limitation)
+- No CSS margin/padding/border support
 
-#### class HTMLScrolledText(tkinter.Text)
+## Development
 
-> Text-box widget with vertical scrollbar
+```
+git clone https://github.com/LesleySmithDigital/tkhtmlview-gfm.git
+cd tkhtmlview-gfm
+pip install -e .
+pytest tests/test_gfm.py   
+```
 
-#### class HTMLText(tkinter.Text)
+## Testing
 
-> Text-box widget without vertical scrollbar
-
-#### class HTMLLabel(tkinter.Text)
-
-> Text-box widget with label appearance
-
-#### class RenderHTML
-
-> RenderHTML class will render HTML from .html file for the widgets.
-
-### Methods
-
-#### def set_html(self, html, strip=True)
-
-> **Description:** Sets the text in HTML format. <br> > **Args:**
->
-> - _html_: input HTML string
-> - _strip_: if True (default) handles spaces in HTML-like style
-
-#### def fit_height(self)
-
-> **Description:** Fit widget height in order to display all wrapped lines
-
-### HTML support
-
-Only a subset of the whole HTML tags and attributes are supported (see table below).
-Where is possibile, I hope to add more HTML support in the next releases.
-
-| **Tags** | **Attributes**     | **Notes**                              |
-| -------- | ------------------ | -------------------------------------- |
-| a        | style, href        |
-| b        | style              |
-| br       |                    |
-| code     | style              |
-| div      | style              |
-| em       | style              |
-| h1       | style              |
-| h2       | style              |
-| h3       | style              |
-| h4       | style              |
-| h5       | style              |
-| h6       | style              |
-| i        | style              |
-| img      | src, width, height | experimental support for remote images |
-| li       | style              |
-| mark     | style              |
-| ol       | style, type        | 1, a, A list types only                |
-| p        | style              |
-| pre      | style              |
-| span     | style              |
-| strong   | style              |
-| u        | style              |
-| ul       | style              | bullet glyphs only                     |
-| table,tr,th,td | - | basic support|
-
-> Note: All styles are not supported;
-> align with justify is not supported; it falls back to left align
+```bash
+pip install pytest
+pytest tests/test_gfm.py   
+```
 
 ## License
+MIT
 
-[![FOSSA Status](https://app.fossa.io/api/projects/git%2Bgithub.com%2Fbauripalash%2Ftkhtmlview.svg?type=large)](https://app.fossa.io/projects/git%2Bgithub.com%2Fbauripalash%2Ftkhtmlview?ref=badge_large)
+## Credits
+Based on [tkhtmlview](https://github.com/rdbende/tkhtmlview) by Palash Bauri(MIT License).
+
+## Author
+
+- [@LesleySmithDigital](https://www.github.com/LesleySmithDigital)
